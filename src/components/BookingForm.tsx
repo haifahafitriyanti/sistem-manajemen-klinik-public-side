@@ -35,6 +35,7 @@ export default function BookingForm({
 
   // State untuk input formulir data pasien
   const [patientName, setPatientName] = useState('');
+  const [insuranceType, setInsuranceType] = useState('umum');
   const [patientId, setPatientId] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -105,6 +106,7 @@ export default function BookingForm({
       const payload = {
         doctor_id: selectedDoctorId,
         patient_name: patientName.trim(),
+        insurance_type: insuranceType,
         ...(patientId.trim() ? { patient_id: patientId.trim() } : {}),
         phone: phone.trim(),
         ...(email.trim() ? { email: email.trim() } : {}),
@@ -140,7 +142,7 @@ export default function BookingForm({
   // Fungsi reset form jika ingin memesan ulang
   const handleResetForm = () => {
     setSelectedDate(''); setSlots([]); setSelectedSlot(null); setSlotsError(null);
-    setPatientName(''); setPatientId(''); setPhone(''); setEmail(''); setComplaint('');
+    setPatientName(''); setInsuranceType('umum'); setPatientId(''); setPhone(''); setEmail(''); setComplaint('');
     setFieldErrors({}); setGlobalError(null); setSuccessBooking(null); onSelectDoctor(null);
   };
 
@@ -434,6 +436,28 @@ export default function BookingForm({
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 focus:border-primary/50 rounded-2xl text-sm focus:outline-none focus:bg-white transition-all"
                 />
               </div>
+            </div>
+
+            {/* Asuransi Tipe */}
+            <div className="flex flex-col gap-1.5">
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest font-mono flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center text-[10px] font-extrabold">A</span>
+              Jenis Asuransi 
+            </h3>
+              <label htmlFor="booking-insurance-type" className="text-xs font-bold text-slate-700">
+                Jenis Asuransi <span className="text-rose-500">*</span>
+              </label>
+              <select
+                id="booking-insurance-type"
+                value={insuranceType}
+                onChange={(e) => setInsuranceType(e.target.value)}
+                className={`w-full px-4 py-3 bg-slate-50 border border-slate-200 focus:border-primary/50 rounded-2xl text-sm focus:outline-none focus:bg-white transition-all appearance-none cursor-pointer`}
+              >
+                <option value="">— Pilih Auransi —</option>
+                <option value="umum">Umum</option>
+                <option value="bpjs">VIP</option>
+                <option value="asuransi_lain">VVIP</option>
+              </select>
             </div>
 
             {/* Email (optional) */}
