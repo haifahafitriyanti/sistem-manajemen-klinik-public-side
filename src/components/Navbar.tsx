@@ -35,7 +35,6 @@ export default function Navbar({ onNavClick, activeSection }: NavbarProps) {
     { name: 'Layanan', id: 'layanan' },
     { name: 'Dokter', id: 'dokter' },
     { name: 'Lokasi', id: 'lokasi' },
-    { name: 'Kontak', id: 'kontak' },
   ];
 
   // Fungsi saat tautan diklik: menutup menu mobile dan memanggil onNavClick

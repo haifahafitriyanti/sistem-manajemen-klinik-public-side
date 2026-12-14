@@ -13,7 +13,6 @@ import DaftarDokter from './components/DaftarDokter';
 import BookingForm from './components/BookingForm';
 import Lokasi from './components/Lokasi';
 import FAQ from './components/FAQ';
-import Contact from './components/Contact';
 import WhatsAppButton from './components/WhatsAppButton';
 import Footer from './components/Footer';
 import { ApiClient } from './lib/api';
@@ -94,7 +93,7 @@ export default function App() {
   // ── Melacak bagian aktif berdasarkan posisi scroll halaman ──────────────────────────────────────────────
   useEffect(() => {
     const handler = () => {
-      const sections = ['hero', 'layanan', 'dokter', 'booking', 'lokasi', 'kontak'];
+      const sections = ['hero', 'layanan', 'dokter', 'booking', 'lokasi'];
       const scrollPos = window.scrollY + 120;
       for (const id of sections) {
         const el = document.getElementById(id);
@@ -146,7 +145,6 @@ export default function App() {
       <div className="print:hidden">
         <Lokasi />
         <FAQ />
-        <Contact />
         <Footer onLinkClick={handleScrollToSection} />
       </div>
     </div>

@@ -74,6 +74,7 @@ export interface SlotResponse {
 export interface AppointmentBody {
   doctor_id: number;
   patient_name: string;
+  insurance_type: string;
   patient_id?: string;
   phone: string;
   email?: string;
