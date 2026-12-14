@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import Stats from './components/Stats';
@@ -15,7 +15,7 @@ import Lokasi from './components/Lokasi';
 import FAQ from './components/FAQ';
 import WhatsAppButton from './components/WhatsAppButton';
 import Footer from './components/Footer';
-import { ApiClient } from './lib/api';
+import { ApiClient, ApiError } from './lib/api';
 import { Doctor, Specialization } from './types';
 
 export default function App() {
@@ -27,6 +27,7 @@ export default function App() {
   // State untuk menyimpan daftar spesialisasi
   const [specializations, setSpecializations] = useState<Specialization[]>([]);
   const [isLoadingSpecializations, setIsLoadingSpecializations] = useState(true);
+  const [errorSpecializations, setErrorSpecializations] = useState<string | null>(null);
 
   // Filter untuk pilihan spesialisasi dan dokter
   const [selectedSpecialty, setSelectedSpecialty] = useState<string | null>(null);
@@ -35,34 +36,81 @@ export default function App() {
   // State untuk melacak bagian halaman yang sedang aktif
   const [activeSection, setActiveSection] = useState('hero');
 
-  // ── Memuat data spesialisasi hanya sekali saat komponen pertama kali dirender ────────────────────────────────────
-  useEffect(() => {
-    ApiClient.getSpecializations()
-      .then(setSpecializations)
-      .catch(() => setSpecializations([]))
-      .finally(() => setIsLoadingSpecializations(false));
+  // Controller untuk mencegah duplicate request & race condition
+  const doctorsAbortRef = useRef<AbortController | null>(null);
+  const specsAbortRef = useRef<AbortController | null>(null);
+
+  // ── Memuat data spesialisasi dengan pencegahan race condition ────────────────────────────────────
+  const loadSpecializations = useCallback(async () => {
+    specsAbortRef.current?.abort();
+    const controller = new AbortController();
+    specsAbortRef.current = controller;
+
+    setIsLoadingSpecializations(true);
+    setErrorSpecializations(null);
+    try {
+      const data = await ApiClient.getSpecializations(controller.signal);
+      if (controller.signal.aborted) return;
+      setSpecializations(data);
+    } catch (err: unknown) {
+      if ((err as ApiError)?.isAborted || controller.signal.aborted) return;
+      console.error('Failed to fetch specializations:', err);
+      setSpecializations([]);
+      setErrorSpecializations('API_UNREACHABLE');
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsLoadingSpecializations(false);
+      }
+    }
   }, []);
+
+  useEffect(() => {
+    loadSpecializations();
+    return () => {
+      specsAbortRef.current?.abort();
+    };
+  }, [loadSpecializations]);
 
   // ── Memuat data dokter (akan dijalankan ulang jika selectedSpecialty berubah) ─────────────────
   const loadDoctors = useCallback(async (specialtySlug: string | null = null) => {
+    doctorsAbortRef.current?.abort();
+    const controller = new AbortController();
+    doctorsAbortRef.current = controller;
+
     setIsLoadingDoctors(true);
     setErrorDoctors(null);
     try {
       const data = await ApiClient.getDoctors(
-        specialtySlug ? { specialization: specialtySlug } : undefined
+        specialtySlug ? { specialization: specialtySlug } : undefined,
+        controller.signal
       );
+      if (controller.signal.aborted) return;
       setDoctors(data);
     } catch (err: unknown) {
+      if ((err as ApiError)?.isAborted || controller.signal.aborted) return;
       console.error('Failed to fetch doctors:', err);
       setErrorDoctors('API_UNREACHABLE');
     } finally {
-      setIsLoadingDoctors(false);
+      if (!controller.signal.aborted) {
+        setIsLoadingDoctors(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     loadDoctors(selectedSpecialty);
+    return () => {
+      doctorsAbortRef.current?.abort();
+    };
   }, [selectedSpecialty, loadDoctors]);
+
+  // Retry manual: muat ulang dokter dan juga spesialisasi jika sebelumnya gagal
+  const handleRetryAll = useCallback(() => {
+    loadDoctors(selectedSpecialty);
+    if (errorSpecializations || specializations.length === 0) {
+      loadSpecializations();
+    }
+  }, [loadDoctors, loadSpecializations, selectedSpecialty, errorSpecializations, specializations.length]);
 
   // ── Pemilihan spesialisasi: memperbarui state, yang memicu pengambilan ulang dokter via useEffect ──────
   const handleSelectSpecialty = (slug: string | null) => {
@@ -121,6 +169,8 @@ export default function App() {
           selectedSpecialty={selectedSpecialty}
           onSelectSpecialty={handleSelectSpecialty}
           isLoading={isLoadingSpecializations}
+          error={errorSpecializations}
+          onRetry={loadSpecializations}
         />
 
         <DaftarDokter
@@ -131,7 +181,7 @@ export default function App() {
           onSelectDoctorForBooking={handleSelectDoctorForBooking}
           isLoading={isLoadingDoctors}
           error={errorDoctors}
-          onRetry={() => loadDoctors(selectedSpecialty)}
+          onRetry={handleRetryAll}
         />
       </div>
 

@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { motion } from 'motion/react';
-import { Heart, Activity, Brain, Shield, Sparkles, AlertCircle, Baby, Scissors, Eye, Smile } from 'lucide-react';
+import { Heart, Activity, Brain, Shield, Sparkles, AlertCircle, Baby, Scissors, Eye, Smile, RefreshCw } from 'lucide-react';
 import { Specialization } from '../types';
 
 interface LayananProps {
@@ -13,6 +13,8 @@ interface LayananProps {
   selectedSpecialty: string | null;
   onSelectSpecialty: (slug: string | null) => void;
   isLoading: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 // Pemetaan (Mapping) nama string ikon dari API ke komponen ikon Lucide
@@ -48,6 +50,8 @@ export default function Layanan({
   selectedSpecialty,
   onSelectSpecialty,
   isLoading,
+  error,
+  onRetry,
 }: LayananProps) {
   return (
     // Bagian Utama Daftar Layanan / Spesialisasi Medis
@@ -92,6 +96,23 @@ export default function Layanan({
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="h-40 bg-slate-100 rounded-3xl" />
             ))}
+          </div>
+        ) : error ? (
+          <div className="p-8 text-center rounded-3xl bg-amber-50 border border-amber-100" id="layanan-error-state">
+            <AlertCircle className="h-8 w-8 text-amber-600 mx-auto mb-2" />
+            <p className="text-sm font-medium text-amber-900 mb-3">
+              Data spesialisasi tidak dapat dimuat saat ini.
+            </p>
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Coba Lagi</span>
+              </button>
+            )}
           </div>
         ) : specializations.length === 0 ? (
           <div className="p-8 text-center rounded-3xl bg-slate-50 border border-slate-100" id="layanan-empty-dataset">

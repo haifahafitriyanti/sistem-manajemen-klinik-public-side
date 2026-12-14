@@ -11,7 +11,7 @@ import {
   Printer, RotateCcw, Sparkles,
 } from 'lucide-react';
 import { Doctor, Slot, AppointmentSuccessResponse } from '../types';
-import { ApiClient, formatRupiah } from '../lib/api';
+import { ApiClient, ApiError, formatRupiah } from '../lib/api';
 
 interface BookingFormProps {
   doctors: Doctor[];
@@ -56,15 +56,18 @@ export default function BookingForm({
   // Menarik (fetch) slot jadwal ketika ID dokter atau tanggal dipilih/berubah
   useEffect(() => {
     if (!selectedDoctorId || !selectedDate) {
-      setSlots([]); setSelectedSlot(null); setSlotsError(null); return;
+      setSlots([]); setSelectedSlot(null); setSlotsError(null); setIsFetchingSlots(false); return;
     }
-    const fetch = async () => {
+    const controller = new AbortController();
+    const fetchSlots = async () => {
       setIsFetchingSlots(true); setSlotsError(null); setSelectedSlot(null);
       try {
-        const res = await ApiClient.getSlots(selectedDoctorId, selectedDate);
+        const res = await ApiClient.getSlots(selectedDoctorId, selectedDate, controller.signal);
+        if (controller.signal.aborted) return;
         setSlots(res.slots ?? []);
       } catch (err: unknown) {
-        const e = err as { status?: number; message?: string };
+        const e = err as ApiError;
+        if (e.isAborted || controller.signal.aborted) return;
         setSlotsError(
           e.status === 404
             ? (e.message ?? 'Dokter tidak praktik pada hari ini')
@@ -72,10 +75,13 @@ export default function BookingForm({
         );
         setSlots([]);
       } finally {
-        setIsFetchingSlots(false);
+        if (!controller.signal.aborted) {
+          setIsFetchingSlots(false);
+        }
       }
     };
-    fetch();
+    fetchSlots();
+    return () => controller.abort();
   }, [selectedDoctorId, selectedDate]);
 
   // Meng-handle pemilihan slot waktu (jam)

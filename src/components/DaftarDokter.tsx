@@ -113,8 +113,8 @@ export default function DaftarDokter({
           </div>
         </div>
 
-        {/* Spanduk Peringatan (Error / Offline) saat API gagal */}
-        {error && (
+        {/* Spanduk Peringatan (Error / Offline) saat API gagal setelah seluruh retry */}
+        {!isLoading && error && (
           <div
             id="api-unreachable-banner"
             className="mb-8 p-6 rounded-3xl bg-amber-50 border border-amber-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
@@ -122,10 +122,9 @@ export default function DaftarDokter({
             <div className="flex gap-3">
               <AlertCircle className="h-6 w-6 text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <h4 className="font-bold text-amber-900 text-sm">Gagal menghubungkan ke REST API Lokal</h4>
+                <h4 className="font-bold text-amber-900 text-sm">Gagal menghubungkan ke server klinik</h4>
                 <p className="text-xs text-amber-700 font-sans mt-1">
-                  Aplikasi gagal menghubungi endpoint Laravel di{' '}
-                  <code className="bg-amber-100/60 px-1 rounded font-mono">http://127.0.0.1:8000</code>.
+                  Data dokter tidak dapat dimuat saat ini. Silakan periksa koneksi internet Anda atau coba beberapa saat lagi.
                 </p>
               </div>
             </div>
@@ -162,7 +161,7 @@ export default function DaftarDokter({
               </div>
             ))}
           </div>
-        ) : filteredDoctors.length === 0 ? (
+        ) : error ? null : filteredDoctors.length === 0 ? (
           <div
             id="doctors-empty-state"
             className="p-16 text-center bg-white rounded-3xl border border-slate-100 shadow-sm"
